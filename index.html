@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeknoLog - Pencatatan Servis Elektronik</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar agar lebih rapi */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Styling khusus saat mencetak nota */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 20px;
+                background: white;
+                box-shadow: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        /* Animasi Toast */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInRight 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50/80 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- Navbar -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/25">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 id="header-shop-name" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight tracking-tight">TeknoLog</h1>
+                        <span id="cloud-status" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            Menghubungkan...
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-medium">Sistem Manajemen Teknisi Elektronik</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <button onclick="openSettingsModal()" class="flex items-center space-x-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100/80 hover:bg-slate-200/80 rounded-xl transition-all" title="Pengaturan Profil Toko">
+                    <i data-lucide="store" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Toko</span>
+                </button>
+                <button onclick="exportData()" class="hidden sm:flex items-center space-x-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100/80 hover:bg-slate-200/80 rounded-xl transition-all" title="Backup Data ke JSON">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Backup</span>
+                </button>
+                <label class="hidden sm:flex items-center space-x-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100/80 hover:bg-slate-200/80 rounded-xl transition-all cursor-pointer" title="Restore Data dari JSON">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Restore</span>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+                </label>
+                <button onclick="openModal()" class="flex items-center space-x-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-900 rounded-xl shadow-md shadow-brand-500/20 transition-all active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Catat Servis</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+        
+        <!-- Kartu Statistik -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center space-x-4">
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i data-lucide="inbox" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Total Servis</p>
+                    <h3 id="stat-total" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center space-x-4">
+                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                    <i data-lucide="wrench" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Sedang Dikerjakan</p>
+                    <h3 id="stat-proses" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center space-x-4">
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Selesai / Diambil</p>
+                    <h3 id="stat-selesai" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center space-x-4">
+                <div class="p-3 bg-violet-50 text-violet-600 rounded-xl">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <p class="text-xs font-medium text-slate-500">Total Pendapatan</p>
+                    <h3 id="stat-pendapatan" class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Rp 0</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daftar Pekerjaan Belum Selesai & Durasi -->
+        <section id="pending-section" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden hidden">
+            <div class="px-5 py-3.5 bg-gradient-to-r from-amber-50 to-orange-50/40 border-b border-amber-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 bg-amber-100 text-amber-700 rounded-lg">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Pekerjaan Belum Selesai</h2>
+                        <p class="text-[11px] text-slate-500">Diurutkan dari yang paling lama masuk untuk memudahkan pemantauan</p>
+                    </div>
+                </div>
+                <span id="pending-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">0 Unit</span>
+            </div>
+            <div id="pending-list" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Kartu pekerjaan belum selesai dirender via JavaScript -->
+            </div>
+        </section>
+
+        <!-- Bar Pencarian & Filter -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+            <div class="relative flex-grow max-w-md">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-input" oninput="renderTable()" placeholder="Cari nama, perangkat, No. Seri, atau resi..." 
+                    class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+                <select id="filter-status" onchange="renderTable()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="Semua">Semua Status</option>
+                    <option value="Masuk">Antrean / Masuk</option>
+                    <option value="Pengecekan">Sedang Dicek</option>
+                    <option value="Menunggu Sparepart">Menunggu Sparepart</option>
+                    <option value="Proses">Sedang Dikerjakan</option>
+                    <option value="Selesai">Selesai (Siap Diambil)</option>
+                    <option value="Diambil">Sudah Diambil</option>
+                    <option value="Batal">Batal / Tidak Bisa Diperbaiki</option>
+                </select>
+                <!-- Tombol backup/restore khusus tampilan mobile -->
+                <button onclick="exportData()" class="sm:hidden p-2.5 text-slate-600 bg-slate-100 rounded-xl" title="Backup">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                </button>
+                <label class="sm:hidden p-2.5 text-slate-600 bg-slate-100 rounded-xl cursor-pointer" title="Restore">
+                    <i data-lucide="upload" class="w-5 h-5"></i>
+                    <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+                </label>
+            </div>
+        </section>
+
+        <!-- Daftar Pekerjaan -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[750px]">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                        <tr>
+                            <th class="px-5 py-3.5">No. Resi & Tgl</th>
+                            <th class="px-5 py-3.5">Pelanggan</th>
+                            <th class="px-5 py-3.5">Perangkat & Keluhan</th>
+                            <th class="px-5 py-3.5">Status</th>
+                            <th class="px-5 py-3.5 text-right">Total Biaya</th>
+                            <th class="px-5 py-3.5 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="job-list" class="divide-y divide-slate-100 text-sm">
+                        <!-- Data dirender via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Tampilan jika kosong -->
+            <div id="empty-state" class="hidden py-16 px-4 text-center">
+                <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                    <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900 mb-1">Belum ada catatan pekerjaan</h3>
+                <p class="text-sm text-slate-500 mb-4">Mulai catat servis pertama Anda dengan menekan tombol "Catat Servis".</p>
+                <button onclick="openModal()" class="inline-flex items-center space-x-1.5 px-4 py-2 text-sm font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Tambah Catatan Baru</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-4 text-center text-xs text-slate-500 no-print mt-auto">
+        <p>TeknoLog &copy; 2026 &mdash; Tersinkronisasi aman di Cloud.</p>
+    </footer>
+
+    <!-- Modal Form Tambah / Edit Pekerjaan -->
+    <div id="job-modal" class="fixed inset-0 z-50 hidden overflow-y-auto no-print">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div class="relative w-full max-w-3xl bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-8">
+                
+                <!-- Modal Header -->
+                <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                    <div>
+                        <h2 id="modal-title" class="text-lg font-bold text-slate-900">Catat Pekerjaan Baru</h2>
+                        <p id="modal-subtitle" class="text-xs text-slate-500">Isi detail servis elektronik secara lengkap</p>
+                    </div>
+                    <button type="button" onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Form Body -->
+                <form id="job-form" onsubmit="saveJob(event)" class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+                    <input type="hidden" id="job-id">
+
+                    <!-- Informasi Pelanggan -->
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold text-brand-700 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                            <i data-lucide="user" class="w-4 h-4"></i> Data Pelanggan
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal Masuk *</label>
+                                <input type="date" id="job-date" required
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Nama Pelanggan *</label>
+                                <input type="text" id="cust-name" required placeholder="Contoh: Budi Santoso"
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">No. HP / WhatsApp *</label>
+                                <input type="tel" id="cust-phone" required placeholder="Contoh: 081234567890"
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Informasi Perangkat -->
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold text-brand-700 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                            <i data-lucide="monitor-smartphone" class="w-4 h-4"></i> Detail Perangkat
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Jenis Perangkat *</label>
+                                <input type="text" id="dev-type" required placeholder="TV LED, Laptop, PSU, dll."
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Merk & Tipe / Model *</label>
+                                <input type="text" id="dev-model" required placeholder="LG 32LK500 / Asus X441"
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Nomor Seri (S/N)</label>
+                                <input type="text" id="dev-sn" placeholder="Opsional"
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Keluhan Pelanggan *</label>
+                                <textarea id="dev-issue" required rows="2" placeholder="Contoh: Mati total, lampu indikator berkedip 3x..."
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Kelengkapan Unit</label>
+                                <textarea id="dev-acc" rows="2" placeholder="Contoh: Adaptor, remote, kabel power..."
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diagnosis & Pengerjaan -->
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold text-brand-700 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                            <i data-lucide="stethoscope" class="w-4 h-4"></i> Diagnosis & Tindakan Teknisi
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Hasil Pengecekan / Kerusakan</label>
+                                <textarea id="tech-diagnosis" rows="2" placeholder="Contoh: IC PWM short, elco 47uF/50V kembung..."
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Status Pengerjaan *</label>
+                                <select id="job-status" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none bg-white mb-2">
+                                    <option value="Masuk">Antrean / Masuk</option>
+                                    <option value="Pengecekan">Sedang Dicek</option>
+                                    <option value="Menunggu Sparepart">Menunggu Sparepart</option>
+                                    <option value="Proses">Sedang Dikerjakan</option>
+                                    <option value="Selesai">Selesai (Siap Diambil)</option>
+                                    <option value="Diambil">Sudah Diambil</option>
+                                    <option value="Batal">Batal / Tidak Bisa Diperbaiki</option>
+                                </select>
+                                <input type="text" id="job-warranty" placeholder="Garansi (Contoh: 30 Hari / 1 Bulan)"
+                                    class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Suku Cadang & Biaya -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="text-sm font-semibold text-brand-700 flex items-center gap-1.5">
+                                <i data-lucide="calculator" class="w-4 h-4"></i> Suku Cadang & Biaya
+                            </h3>
+                            <button type="button" onclick="addPartRow()" class="text-xs font-semibold text-brand-600 hover:text-brand-800 flex items-center gap-1 bg-brand-50 px-2.5 py-1 rounded-lg">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Komponen
+                            </button>
+                        </div>
+                        
+                        <div id="parts-container" class="space-y-2">
+                            <!-- Baris suku cadang ditambahkan secara dinamis -->
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Biaya Jasa Servis (Rp)</label>
+                                <input type="number" id="service-fee" value="0" min="0" oninput="calculateTotal()"
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                                <span class="text-sm font-medium text-slate-600">Total Estimasi / Biaya:</span>
+                                <span id="form-total-display" class="text-lg font-bold text-brand-700">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi Form -->
+                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                        <button type="button" onclick="closeModal()" class="px-5 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition-all active:scale-95">
+                            Simpan Catatan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pratinjau Cetak Nota -->
+    <div id="print-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity no-print" onclick="closePrintModal()"></div>
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <!-- Header Modal (Tidak ikut dicetak) -->
+                <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between no-print">
+                    <h3 class="font-bold text-slate-800">Nota Servis Elektronik</h3>
+                    <button onclick="closePrintModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Area yang Dicetak -->
+                <div id="print-area" class="p-6 text-slate-800 text-sm">
+                    <div class="text-center border-b-2 border-dashed border-slate-300 pb-4 mb-4">
+                        <h2 id="p-shop-name" class="text-xl font-bold text-slate-900 tracking-tight">TeknoLog Service</h2>
+                        <p id="p-shop-desc" class="text-xs text-slate-500">Pusat Perbaikan & Servis Elektronik Terpercaya</p>
+                        <p id="p-shop-contact" class="text-[11px] text-slate-500 mt-0.5 hidden"></p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs mb-4">
+                        <div>
+                            <span class="text-slate-500 block">No. Resi:</span>
+                            <strong id="p-resi" class="font-mono text-sm"></strong>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 block">Tanggal:</span>
+                            <strong id="p-date"></strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">Pelanggan:</span>
+                            <strong id="p-name"></strong> (<span id="p-phone"></span>)
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 block">Status:</span>
+                            <strong id="p-status" class="uppercase"></strong>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-4 space-y-1 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-500">Perangkat:</span> <strong id="p-device"></strong></div>
+                        <div class="flex justify-between"><span class="text-slate-500">No. Seri (S/N):</span> <span id="p-sn" class="font-mono"></span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Kelengkapan:</span> <span id="p-acc"></span></div>
+                        <div class="pt-1 border-t border-slate-200 mt-1">
+                            <span class="text-slate-500 block">Keluhan:</span>
+                            <p id="p-issue" class="font-medium"></p>
+                        </div>
+                        <div class="pt-1">
+                            <span class="text-slate-500 block">Diagnosis / Tindakan:</span>
+                            <p id="p-diagnosis" class="font-medium"></p>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h4 class="text-xs font-bold uppercase text-slate-500 border-b border-slate-200 pb-1 mb-2">Rincian Biaya</h4>
+                        <div id="p-parts-list" class="space-y-1 text-xs mb-2"></div>
+                        <div class="flex justify-between text-xs py-1 border-t border-slate-100">
+                            <span>Biaya Jasa Servis</span>
+                            <span id="p-service-fee" class="font-medium"></span>
+                        </div>
+                        <div class="flex justify-between text-base font-bold py-2 border-t-2 border-slate-800 mt-1">
+                            <span>TOTAL</span>
+                            <span id="p-total"></span>
+                        </div>
+                    </div>
+
+                    <div class="text-center text-[11px] text-slate-500 border-t border-dashed border-slate-300 pt-3">
+                        <p class="font-semibold text-slate-700 mb-1">Garansi Servis: <span id="p-warranty"></span></p>
+                        <p>Terima kasih atas kepercayaan Anda. Harap tunjukkan nota ini saat pengambilan barang atau klaim garansi.</p>
+                    </div>
+                </div>
+
+                <!-- Footer Tombol Cetak -->
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-2 no-print">
+                    <button id="print-wa-btn" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 flex items-center gap-1.5">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA
+                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="closePrintModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
+                            Tutup
+                        </button>
+                        <button onclick="window.print()" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 rounded-lg hover:bg-brand-700 flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Nota
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Profil Toko -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeSettingsModal()"></div>
+        <div class="relative bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="store" class="w-5 h-5 text-brand-600"></i> Pengaturan Profil Toko
+                </h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveSettings(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Nama Toko / Bengkel Servis *</label>
+                    <input type="text" id="set-name" required placeholder="Contoh: Berkah Teknik Elektronik"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Slogan / Keterangan</label>
+                    <input type="text" id="set-desc" placeholder="Contoh: Servis TV, Laptop, PSU & Audio"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Alamat & No. HP Toko</label>
+                    <textarea id="set-contact" rows="2" placeholder="Contoh: Jl. Pemuda No. 12 - WA: 08123456789"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl">Simpan Profil</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Kustom -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+        <div class="relative bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Hapus Catatan Servis?</h3>
+            <p class="text-sm text-slate-500 mb-6">Data yang sudah dihapus tidak dapat dikembalikan kecuali Anda memiliki file backup.</p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    Batal
+                </button>
+                <button onclick="executeDelete()" class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Notifikasi Toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 no-print"></div>
+
+    <!-- JavaScript Aplikasi dengan Firebase Cloud Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variabel Lingkungan Firebase
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // State Aplikasi
+        let jobs = [];
+        let shopSettings = {
+            name: 'TeknoLog Service',
+            desc: 'Pusat Perbaikan & Servis Elektronik Terpercaya',
+            contact: ''
+        };
+        let deleteTargetId = null;
+
+        // Update Indikator Status Cloud
+        function setCloudStatus(status, text) {
+            const el = document.getElementById('cloud-status');
+            if (!el) return;
+            if (status === 'online') {
+                el.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${text || 'Cloud Aktif'}`;
+            } else if (status === 'error') {
+                el.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200';
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>${text || 'Offline'}`;
+            } else {
+                el.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${text || 'Menghubungkan...'}`;
+            }
+        }
+
+        // Inisialisasi Firebase & Listener Real-time
+        async function initCloud() {
+            if (!firebaseConfig) {
+                setCloudStatus('error', 'Config tidak ada');
+                showToast('Konfigurasi Cloud tidak ditemukan', 'error');
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Autentikasi wajib sebelum query Firestore
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                setCloudStatus('online', 'Cloud Aktif');
+
+                // Listener Real-time untuk Data Servis (Strict Path)
+                const jobsCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs');
+                onSnapshot(jobsCol, (snapshot) => {
+                    const loaded = [];
+                    snapshot.forEach(docSnap => {
+                        loaded.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    // Urutkan terbaru di atas menggunakan JavaScript
+                    loaded.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+                    jobs = loaded;
+                    updateStats();
+                    renderPendingJobs();
+                    renderTable();
+                }, (err) => {
+                    console.error('Firestore Jobs Error:', err);
+                    setCloudStatus('error', 'Gagal Sinkron');
+                    showToast('Gagal menyinkronkan data dari cloud', 'error');
+                });
+
+                // Listener Real-time untuk Pengaturan Toko
+                const settingsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_settings', 'profile');
+                onSnapshot(settingsDoc, (docSnap) => {
+                    if (docSnap.exists()) {
+                        shopSettings = { ...shopSettings, ...docSnap.data() };
+                        applyShopSettings();
+                    }
+                }, (err) => {
+                    console.error('Firestore Settings Error:', err);
+                });
+
+            } catch (err) {
+                console.error('Init Cloud Error:', err);
+                setCloudStatus('error', 'Koneksi Gagal');
+                showToast('Gagal terhubung ke cloud', 'error');
+            }
+        }
+
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            applyShopSettings();
+            renderPendingJobs();
+            renderTable();
+            updateStats();
+            lucide.createIcons();
+            initCloud();
+        });
+
+        // Hitung durasi hari sejak tanggal masuk sampai hari ini
+        function getDurationInfo(isoString) {
+            if (!isoString) return { days: 0, label: 'Hari ini', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+            const start = new Date(isoString);
+            const now = new Date();
+            // Reset jam ke 00:00:00 agar perhitungan hari akurat berdasarkan tanggal kalender
+            const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+            const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffDays = Math.max(0, Math.floor((todayDate - startDate) / (1000 * 60 * 60 * 24)));
+
+            let label = 'Hari ini';
+            if (diffDays === 1) label = '1 hari';
+            else if (diffDays > 1) label = `${diffDays} hari`;
+
+            let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            if (diffDays >= 7) {
+                badgeClass = 'bg-red-50 text-red-700 border-red-200';
+            } else if (diffDays >= 3) {
+                badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+            }
+            return { days: diffDays, label, badgeClass };
+        }
+
+        // Render Daftar Pekerjaan Belum Selesai di Dashboard
+        function renderPendingJobs() {
+            const section = document.getElementById('pending-section');
+            const list = document.getElementById('pending-list');
+            const badge = document.getElementById('pending-count-badge');
+            if (!section || !list || !badge) return;
+
+            const activeStatuses = ['Masuk', 'Pengecekan', 'Menunggu Sparepart', 'Proses'];
+            const pending = jobs
+                .filter(j => activeStatuses.includes(j.status))
+                .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+            if (pending.length === 0) {
+                section.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+
+            section.classList.remove('hidden');
+            badge.textContent = `${pending.length} Unit`;
+
+            list.innerHTML = pending.map(job => {
+                const dur = getDurationInfo(job.createdAt);
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:shadow-sm transition-all flex flex-col justify-between gap-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-mono text-[11px] font-bold text-brand-600">${escapeHtml(job.resi)}</span>
+                                    ${getStatusBadge(job.status)}
+                                </div>
+                                <h4 class="font-semibold text-sm text-slate-900 truncate mt-1" title="${escapeHtml(job.devType)} - ${escapeHtml(job.devModel)}">
+                                    ${escapeHtml(job.devType)} &mdash; ${escapeHtml(job.devModel)}
+                                </h4>
+                                <p class="text-xs text-slate-500 truncate">${escapeHtml(job.custName)} &bull; Masuk ${formatDate(job.createdAt)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-200/60">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${dur.badgeClass}">
+                                <i data-lucide="timer" class="w-3 h-3"></i>
+                                ${dur.label}
+                            </span>
+                            <button onclick="openModal('${job.id}')" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg transition-colors">
+                                <i data-lucide="pencil" class="w-3 h-3"></i> Update
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Terapkan nama toko ke header
+        function applyShopSettings() {
+            document.getElementById('header-shop-name').textContent = shopSettings.name || 'TeknoLog';
+        }
+
+        // Format angka ke Rupiah
+        function formatRupiah(amount) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount || 0);
+        }
+
+        // Format tanggal Indonesia
+        function formatDate(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            return date.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        // Generate Nomor Resi Unik
+        function generateResi() {
+            const now = new Date();
+            const y = String(now.getFullYear()).slice(-2);
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const rand = Math.floor(100 + Math.random() * 900);
+            return `TL-${y}${m}${d}-${rand}`;
+        }
+
+        // Hitung total biaya dari sebuah pekerjaan
+        function getJobTotal(job) {
+            const partsSum = (job.parts || []).reduce((acc, p) => acc + (Number(p.price) || 0), 0);
+            return partsSum + (Number(job.serviceFee) || 0);
+        }
+
+        // Badge warna berdasarkan status
+        function getStatusBadge(status) {
+            const styles = {
+                'Masuk': 'bg-slate-100 text-slate-700 border-slate-200',
+                'Pengecekan': 'bg-blue-50 text-blue-700 border-blue-200',
+                'Menunggu Sparepart': 'bg-purple-50 text-purple-700 border-purple-200',
+                'Proses': 'bg-amber-50 text-amber-700 border-amber-200',
+                'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'Diambil': 'bg-teal-50 text-teal-800 border-teal-200',
+                'Batal': 'bg-red-50 text-red-700 border-red-200'
+            };
+            const cls = styles[status] || styles['Masuk'];
+            return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${cls}">${status}</span>`;
+        }
+
+        // Update Kartu Statistik
+        function updateStats() {
+            const total = jobs.length;
+            const proses = jobs.filter(j => ['Masuk', 'Pengecekan', 'Menunggu Sparepart', 'Proses'].includes(j.status)).length;
+            const selesai = jobs.filter(j => ['Selesai', 'Diambil'].includes(j.status)).length;
+            const pendapatan = jobs
+                .filter(j => ['Selesai', 'Diambil'].includes(j.status))
+                .reduce((sum, j) => sum + getJobTotal(j), 0);
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-proses').textContent = proses;
+            document.getElementById('stat-selesai').textContent = selesai;
+            document.getElementById('stat-pendapatan').textContent = formatRupiah(pendapatan);
+        }
+
+        // Render Tabel Data
+        window.renderTable = function() {
+            const tbody = document.getElementById('job-list');
+            const emptyState = document.getElementById('empty-state');
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filter-status').value;
+
+            const filtered = jobs.filter(job => {
+                const matchStatus = statusFilter === 'Semua' || job.status === statusFilter;
+                const matchSearch = !searchQuery || 
+                    (job.resi || '').toLowerCase().includes(searchQuery) ||
+                    (job.custName || '').toLowerCase().includes(searchQuery) ||
+                    (job.custPhone || '').toLowerCase().includes(searchQuery) ||
+                    (job.devType || '').toLowerCase().includes(searchQuery) ||
+                    (job.devModel || '').toLowerCase().includes(searchQuery) ||
+                    (job.devSn || '').toLowerCase().includes(searchQuery) ||
+                    (job.devIssue || '').toLowerCase().includes(searchQuery);
+                return matchStatus && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(job => {
+                const total = getJobTotal(job);
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-5 py-4 whitespace-nowrap">
+                            <div class="font-mono text-xs font-bold text-brand-600">${escapeHtml(job.resi)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${formatDate(job.createdAt)}</div>
+                        </td>
+                        <td class="px-5 py-4">
+                            <div class="font-semibold text-slate-900">${escapeHtml(job.custName)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(job.custPhone)}</div>
+                        </td>
+                        <td class="px-5 py-4 max-w-xs">
+                            <div class="font-medium text-slate-800">${escapeHtml(job.devType)} &mdash; ${escapeHtml(job.devModel)}</div>
+                            <div class="text-xs text-slate-500 truncate mt-0.5" title="${escapeHtml(job.devIssue)}">${escapeHtml(job.devIssue)}</div>
+                        </td>
+                        <td class="px-5 py-4 whitespace-nowrap">
+                            ${getStatusBadge(job.status)}
+                        </td>
+                        <td class="px-5 py-4 text-right whitespace-nowrap font-semibold text-slate-900">
+                            ${formatRupiah(total)}
+                        </td>
+                        <td class="px-5 py-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openPrintModal('${job.id}')" class="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" title="Cetak Nota">
+                                    <i data-lucide="printer" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="sendWhatsApp('${job.id}')" class="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Kirim WhatsApp">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="openModal('${job.id}')" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Edit Data">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="confirmDelete('${job.id}')" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.openModal = function(id = null) {
+            const modal = document.getElementById('job-modal');
+            const form = document.getElementById('job-form');
+            const partsContainer = document.getElementById('parts-container');
+            
+            form.reset();
+            partsContainer.innerHTML = '';
+
+            if (id) {
+                const job = jobs.find(j => j.id === id);
+                if (!job) return;
+                document.getElementById('modal-title').textContent = 'Edit Catatan Servis';
+                document.getElementById('modal-subtitle').textContent = `No. Resi: ${job.resi}`;
+                document.getElementById('job-id').value = job.id;
+                document.getElementById('job-date').value = job.createdAt ? new Date(job.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+                document.getElementById('cust-name').value = job.custName || '';
+                document.getElementById('cust-phone').value = job.custPhone || '';
+                document.getElementById('dev-type').value = job.devType || '';
+                document.getElementById('dev-model').value = job.devModel || '';
+                document.getElementById('dev-sn').value = job.devSn || '';
+                document.getElementById('dev-issue').value = job.devIssue || '';
+                document.getElementById('dev-acc').value = job.devAcc || '';
+                document.getElementById('tech-diagnosis').value = job.techDiagnosis || '';
+                document.getElementById('job-status').value = job.status || 'Masuk';
+                document.getElementById('job-warranty').value = job.warranty || '';
+                document.getElementById('service-fee').value = job.serviceFee || 0;
+
+                if (job.parts && job.parts.length > 0) {
+                    job.parts.forEach(p => addPartRow(p.name, p.price));
+                }
+            } else {
+                document.getElementById('modal-title').textContent = 'Catat Pekerjaan Baru';
+                document.getElementById('modal-subtitle').textContent = 'Isi detail servis elektronik secara lengkap';
+                document.getElementById('job-id').value = '';
+                document.getElementById('job-date').value = new Date().toISOString().split('T')[0];
+                document.getElementById('service-fee').value = 0;
+            }
+
+            calculateTotal();
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.closeModal = function() {
+            document.getElementById('job-modal').classList.add('hidden');
+        }
+
+        window.addPartRow = function(name = '', price = '') {
+            const container = document.getElementById('parts-container');
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 part-row';
+            row.innerHTML = `
+                <input type="text" placeholder="Nama komponen (cth: IC PWM, Elco)" value="${escapeHtml(name)}"
+                    class="part-name flex-grow px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                <input type="number" placeholder="Harga (Rp)" value="${price}" min="0" oninput="calculateTotal()"
+                    class="part-price w-32 sm:w-40 px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                <button type="button" onclick="this.parentElement.remove(); calculateTotal();" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus baris">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        window.calculateTotal = function() {
+            let partsTotal = 0;
+            document.querySelectorAll('.part-price').forEach(input => {
+                partsTotal += Number(input.value) || 0;
+            });
+            const serviceFee = Number(document.getElementById('service-fee').value) || 0;
+            document.getElementById('form-total-display').textContent = formatRupiah(partsTotal + serviceFee);
+        }
+
+        // Simpan data ke Firestore Cloud
+        window.saveJob = async function(event) {
+            event.preventDefault();
+            if (!currentUser || !db) {
+                showToast('Belum terhubung ke Cloud, silakan coba lagi', 'error');
+                return;
+            }
+
+            const id = document.getElementById('job-id').value;
+            const parts = [];
+            document.querySelectorAll('.part-row').forEach(row => {
+                const name = row.querySelector('.part-name').value.trim();
+                const price = Number(row.querySelector('.part-price').value) || 0;
+                if (name || price > 0) {
+                    parts.push({ name: name || 'Komponen', price });
+                }
+            });
+
+            const jobData = {
+                createdAt: document.getElementById('job-date').value ? new Date(document.getElementById('job-date').value).toISOString() : new Date().toISOString(),
+                custName: document.getElementById('cust-name').value.trim(),
+                custPhone: document.getElementById('cust-phone').value.trim(),
+                devType: document.getElementById('dev-type').value.trim(),
+                devModel: document.getElementById('dev-model').value.trim(),
+                devSn: document.getElementById('dev-sn').value.trim(),
+                devIssue: document.getElementById('dev-issue').value.trim(),
+                devAcc: document.getElementById('dev-acc').value.trim(),
+                techDiagnosis: document.getElementById('tech-diagnosis').value.trim(),
+                status: document.getElementById('job-status').value,
+                warranty: document.getElementById('job-warranty').value.trim(),
+                serviceFee: Number(document.getElementById('service-fee').value) || 0,
+                parts: parts
+            };
+
+            try {
+                if (id) {
+                    const existing = jobs.find(j => j.id === id);
+                    const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', id);
+                    await setDoc(jobDocRef, {
+                        ...existing,
+                        ...jobData,
+                        updatedAt: new Date().toISOString()
+                    });
+                    showToast('Catatan servis diperbarui di Cloud', 'success');
+                } else {
+                    const newId = 'job_' + Date.now();
+                    const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', newId);
+                    await setDoc(jobDocRef, {
+                        id: newId,
+                        resi: generateResi(),
+                        ...jobData
+                    });
+                    showToast('Catatan servis tersimpan di Cloud', 'success');
+                }
+                closeModal();
+            } catch (err) {
+                console.error('Save Error:', err);
+                showToast('Gagal menyimpan ke Cloud', 'error');
+            }
+        }
+
+        window.confirmDelete = function(id) {
+            deleteTargetId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        window.closeDeleteModal = function() {
+            deleteTargetId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        window.executeDelete = async function() {
+            if (!deleteTargetId || !currentUser || !db) return;
+            try {
+                const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', deleteTargetId);
+                await deleteDoc(jobDocRef);
+                closeDeleteModal();
+                showToast('Catatan servis telah dihapus dari Cloud', 'info');
+            } catch (err) {
+                console.error('Delete Error:', err);
+                showToast('Gagal menghapus data', 'error');
+            }
+        }
+
+        window.openPrintModal = function(id) {
+            const job = jobs.find(j => j.id === id);
+            if (!job) return;
+
+            document.getElementById('p-shop-name').textContent = shopSettings.name || 'TeknoLog Service';
+            document.getElementById('p-shop-desc').textContent = shopSettings.desc || 'Pusat Perbaikan & Servis Elektronik';
+            
+            const contactEl = document.getElementById('p-shop-contact');
+            if (shopSettings.contact) {
+                contactEl.textContent = shopSettings.contact;
+                contactEl.classList.remove('hidden');
+            } else {
+                contactEl.classList.add('hidden');
+            }
+
+            document.getElementById('p-resi').textContent = job.resi;
+            document.getElementById('p-date').textContent = formatDate(job.createdAt);
+            document.getElementById('p-name').textContent = job.custName;
+            document.getElementById('p-phone').textContent = job.custPhone;
+            document.getElementById('p-status').textContent = job.status;
+            document.getElementById('p-device').textContent = `${job.devType} ${job.devModel}`;
+            document.getElementById('p-sn').textContent = job.devSn || '-';
+            document.getElementById('p-acc').textContent = job.devAcc || '-';
+            document.getElementById('p-issue').textContent = job.devIssue || '-';
+            document.getElementById('p-diagnosis').textContent = job.techDiagnosis || '-';
+            document.getElementById('p-warranty').textContent = job.warranty || 'Tidak ada';
+
+            const partsList = document.getElementById('p-parts-list');
+            if (job.parts && job.parts.length > 0) {
+                partsList.innerHTML = job.parts.map(p => `
+                    <div class="flex justify-between">
+                        <span>${escapeHtml(p.name)}</span>
+                        <span>${formatRupiah(p.price)}</span>
+                    </div>
+                `).join('');
+            } else {
+                partsList.innerHTML = `<div class="text-slate-400 italic">Tidak ada penggantian komponen</div>`;
+            }
+
+            document.getElementById('p-service-fee').textContent = formatRupiah(job.serviceFee);
+            document.getElementById('p-total').textContent = formatRupiah(getJobTotal(job));
+
+            const waBtn = document.getElementById('print-wa-btn');
+            waBtn.onclick = () => sendWhatsApp(job.id);
+
+            document.getElementById('print-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.closePrintModal = function() {
+            document.getElementById('print-modal').classList.add('hidden');
+        }
+
+        window.sendWhatsApp = function(id) {
+            const job = jobs.find(j => j.id === id);
+            if (!job) return;
+
+            let phone = (job.custPhone || '').replace(/\D/g, '');
+            if (phone.startsWith('0')) {
+                phone = '62' + phone.slice(1);
+            } else if (!phone.startsWith('62') && phone.length > 0) {
+                phone = '62' + phone;
+            }
+
+            const total = formatRupiah(getJobTotal(job));
+            const partsText = (job.parts && job.parts.length > 0)
+                ? job.parts.map(p => `- ${p.name}: ${formatRupiah(p.price)}`).join('\n')
+                : '- (Tidak ada komponen)';
+
+            const msg = `Halo Kak *${job.custName}*,
+Berikut informasi servis dari *${shopSettings.name}*:
+
+*No. Resi:* ${job.resi}
+*Perangkat:* ${job.devType} ${job.devModel}
+*Status:* ${job.status}
+*Diagnosis/Tindakan:* ${job.techDiagnosis || '-'}
+
+*Rincian Biaya:*
+${partsText}
+- Jasa Servis: ${formatRupiah(job.serviceFee)}
+*TOTAL: ${total}*
+
+*Garansi:* ${job.warranty || 'Tidak ada'}
+Terima kasih telah mempercayakan perbaikan kepada kami!`;
+
+            const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        }
+
+        window.openSettingsModal = function() {
+            document.getElementById('set-name').value = shopSettings.name || '';
+            document.getElementById('set-desc').value = shopSettings.desc || '';
+            document.getElementById('set-contact').value = shopSettings.contact || '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        window.closeSettingsModal = function() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        window.saveSettings = async function(event) {
+            event.preventDefault();
+            if (!currentUser || !db) {
+                showToast('Belum terhubung ke Cloud', 'error');
+                return;
+            }
+            const newSettings = {
+                name: document.getElementById('set-name').value.trim(),
+                desc: document.getElementById('set-desc').value.trim(),
+                contact: document.getElementById('set-contact').value.trim()
+            };
+            try {
+                const settingsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_settings', 'profile');
+                await setDoc(settingsDoc, newSettings);
+                closeSettingsModal();
+                showToast('Profil toko berhasil disimpan di Cloud', 'success');
+            } catch (err) {
+                console.error('Settings Error:', err);
+                showToast('Gagal menyimpan profil toko', 'error');
+            }
+        }
+
+        window.exportData = function() {
+            const payload = {
+                app: 'TeknoLog',
+                exportedAt: new Date().toISOString(),
+                settings: shopSettings,
+                jobs: jobs
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `TeknoLog_Backup_${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON berhasil diunduh', 'success');
+        }
+
+        window.importData = function(event) {
+            const file = event.target.files[0];
+            if (!file || !currentUser || !db) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    let importedJobs = [];
+                    if (Array.isArray(parsed)) {
+                        importedJobs = parsed;
+                    } else if (parsed && Array.isArray(parsed.jobs)) {
+                        importedJobs = parsed.jobs;
+                        if (parsed.settings) {
+                            const settingsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_settings', 'profile');
+                            await setDoc(settingsDoc, parsed.settings);
+                        }
+                    } else {
+                        throw new Error('Format tidak dikenali');
+                    }
+
+                    // Unggah setiap data ke Firestore Cloud
+                    for (const job of importedJobs) {
+                        const docId = job.id || ('job_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+                        const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', docId);
+                        await setDoc(jobDocRef, { ...job, id: docId });
+                    }
+                    showToast(`${importedJobs.length} data berhasil diimpor ke Cloud!`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('File backup tidak valid atau gagal diunggah', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `toast-enter flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
