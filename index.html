@@ -92,7 +92,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 id="header-shop-name" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight tracking-tight">TeknoLog</h1>
+                        <h1 id="header-shop-name" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight tracking-tight">Keysha Electronics</h1>
                         <span id="cloud-status" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                             Menghubungkan...
@@ -252,7 +252,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200/80 py-4 text-center text-xs text-slate-500 no-print mt-auto">
-        <p>TeknoLog &copy; 2026 &mdash; Tersinkronisasi aman di Cloud.</p>
+        <p>Keysha Electronics &copy; 2026 &mdash; Tersinkronisasi aman di Cloud.</p>
     </footer>
 
     <!-- Modal Form Tambah / Edit Pekerjaan -->
@@ -564,15 +564,18 @@
 
         // Variabel Lingkungan Firebase
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const SHOP_ID = 'keysha_electronics'; // ID Toko tetap agar semua perangkat membaca data yang sama
+
         const firebaseConfig = {
-  apiKey: "AIzaSyDq3K4IYzv6bvjbe59AKY6-Fa_y8n_2f1s",
-  authDomain: "keyshaelectronic.firebaseapp.com",
-  projectId: "keyshaelectronic",
-  storageBucket: "keyshaelectronic.firebasestorage.app",
-  messagingSenderId: "139571431385",
-  appId: "1:139571431385:web:5ebb7c939d3968cf97bbc8",
-  measurementId: "G-JCGPS1LCTX"
-};
+            apiKey: "AIzaSyDq3K4IYzv6bvjbe59AKY6-Fa_y8n_2f1s",
+            authDomain: "keyshaelectronic.firebaseapp.com",
+            projectId: "keyshaelectronic",
+            storageBucket: "keyshaelectronic.firebasestorage.app",
+            messagingSenderId: "139571431385",
+            appId: "1:139571431385:web:5ebb7c939d3968cf97bbc8",
+            measurementId: "G-JCGPS1LCTX"
+        };
+
         let db = null;
         let auth = null;
         let currentUser = null;
@@ -585,6 +588,17 @@
             contact: ''
         };
         let deleteTargetId = null;
+
+        // Helper Path Firestore Bersama untuk Toko
+        function getJobsCollection() {
+            return collection(db, 'artifacts', appId, 'shops', SHOP_ID, 'teknolog_jobs');
+        }
+        function getJobDoc(id) {
+            return doc(db, 'artifacts', appId, 'shops', SHOP_ID, 'teknolog_jobs', id);
+        }
+        function getSettingsDoc() {
+            return doc(db, 'artifacts', appId, 'shops', SHOP_ID, 'teknolog_settings', 'profile');
+        }
 
         // Update Indikator Status Cloud
         function setCloudStatus(status, text) {
@@ -614,7 +628,7 @@
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                // Autentikasi wajib sebelum query Firestore
+                // Autentikasi sebelum query Firestore
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
@@ -625,9 +639,8 @@
 
                 setCloudStatus('online', 'Cloud Aktif');
 
-                // Listener Real-time untuk Data Servis (Strict Path)
-                const jobsCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs');
-                onSnapshot(jobsCol, (snapshot) => {
+                // Listener Real-time untuk Data Servis (Path Bersama Toko)
+                onSnapshot(getJobsCollection(), (snapshot) => {
                     const loaded = [];
                     snapshot.forEach(docSnap => {
                         loaded.push({ id: docSnap.id, ...docSnap.data() });
@@ -644,9 +657,8 @@
                     showToast('Gagal menyinkronkan data dari cloud', 'error');
                 });
 
-                // Listener Real-time untuk Pengaturan Toko
-                const settingsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_settings', 'profile');
-                onSnapshot(settingsDoc, (docSnap) => {
+                // Listener Real-time untuk Pengaturan Toko (Path Bersama Toko)
+                onSnapshot(getSettingsDoc(), (docSnap) => {
                     if (docSnap.exists()) {
                         shopSettings = { ...shopSettings, ...docSnap.data() };
                         applyShopSettings();
@@ -677,7 +689,6 @@
             if (!isoString) return { days: 0, label: 'Hari ini', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
             const start = new Date(isoString);
             const now = new Date();
-            // Reset jam ke 00:00:00 agar perhitungan hari akurat berdasarkan tanggal kalender
             const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
             const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             const diffDays = Math.max(0, Math.floor((todayDate - startDate) / (1000 * 60 * 60 * 24)));
@@ -750,7 +761,7 @@
 
         // Terapkan nama toko ke header
         function applyShopSettings() {
-            document.getElementById('header-shop-name').textContent = shopSettings.name || 'TeknoLog';
+            document.getElementById('header-shop-name').textContent = shopSettings.name || 'Keysha Electronics';
         }
 
         // Format angka ke Rupiah
@@ -781,7 +792,7 @@
             const m = String(now.getMonth() + 1).padStart(2, '0');
             const d = String(now.getDate()).padStart(2, '0');
             const rand = Math.floor(100 + Math.random() * 900);
-            return `TL-${y}${m}${d}-${rand}`;
+            return `KE-${y}${m}${d}-${rand}`;
         }
 
         // Hitung total biaya dari sebuah pekerjaan
@@ -973,7 +984,7 @@
             document.getElementById('form-total-display').textContent = formatRupiah(partsTotal + serviceFee);
         }
 
-        // Simpan data ke Firestore Cloud
+        // Simpan data ke Firestore Cloud (Path Bersama Toko)
         window.saveJob = async function(event) {
             event.preventDefault();
             if (!currentUser || !db) {
@@ -1010,8 +1021,7 @@
             try {
                 if (id) {
                     const existing = jobs.find(j => j.id === id);
-                    const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', id);
-                    await setDoc(jobDocRef, {
+                    await setDoc(getJobDoc(id), {
                         ...existing,
                         ...jobData,
                         updatedAt: new Date().toISOString()
@@ -1019,8 +1029,7 @@
                     showToast('Catatan servis diperbarui di Cloud', 'success');
                 } else {
                     const newId = 'job_' + Date.now();
-                    const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', newId);
-                    await setDoc(jobDocRef, {
+                    await setDoc(getJobDoc(newId), {
                         id: newId,
                         resi: generateResi(),
                         ...jobData
@@ -1047,8 +1056,7 @@
         window.executeDelete = async function() {
             if (!deleteTargetId || !currentUser || !db) return;
             try {
-                const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', deleteTargetId);
-                await deleteDoc(jobDocRef);
+                await deleteDoc(getJobDoc(deleteTargetId));
                 closeDeleteModal();
                 showToast('Catatan servis telah dihapus dari Cloud', 'info');
             } catch (err) {
@@ -1169,8 +1177,7 @@ Terima kasih telah mempercayakan perbaikan kepada kami!`;
                 contact: document.getElementById('set-contact').value.trim()
             };
             try {
-                const settingsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_settings', 'profile');
-                await setDoc(settingsDoc, newSettings);
+                await setDoc(getSettingsDoc(), newSettings);
                 closeSettingsModal();
                 showToast('Profil toko berhasil disimpan di Cloud', 'success');
             } catch (err) {
@@ -1181,7 +1188,7 @@ Terima kasih telah mempercayakan perbaikan kepada kami!`;
 
         window.exportData = function() {
             const payload = {
-                app: 'TeknoLog',
+                app: 'KeyshaElectronics',
                 exportedAt: new Date().toISOString(),
                 settings: shopSettings,
                 jobs: jobs
@@ -1191,7 +1198,7 @@ Terima kasih telah mempercayakan perbaikan kepada kami!`;
             const a = document.createElement('a');
             const dateStr = new Date().toISOString().slice(0, 10);
             a.href = url;
-            a.download = `TeknoLog_Backup_${dateStr}.json`;
+            a.download = `KeyshaElectronics_Backup_${dateStr}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('Backup JSON berhasil diunduh', 'success');
@@ -1211,18 +1218,16 @@ Terima kasih telah mempercayakan perbaikan kepada kami!`;
                     } else if (parsed && Array.isArray(parsed.jobs)) {
                         importedJobs = parsed.jobs;
                         if (parsed.settings) {
-                            const settingsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_settings', 'profile');
-                            await setDoc(settingsDoc, parsed.settings);
+                            await setDoc(getSettingsDoc(), parsed.settings);
                         }
                     } else {
                         throw new Error('Format tidak dikenali');
                     }
 
-                    // Unggah setiap data ke Firestore Cloud
+                    // Unggah setiap data ke Firestore Cloud (Path Bersama Toko)
                     for (const job of importedJobs) {
                         const docId = job.id || ('job_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
-                        const jobDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'teknolog_jobs', docId);
-                        await setDoc(jobDocRef, { ...job, id: docId });
+                        await setDoc(getJobDoc(docId), { ...job, id: docId });
                     }
                     showToast(`${importedJobs.length} data berhasil diimpor ke Cloud!`, 'success');
                 } catch (err) {
