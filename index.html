@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TeknoLog - Pencatatan Servis Elektronik</title>
+    <title>Keysha Electronics</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Poppins -->
@@ -422,7 +422,7 @@
                 <!-- Area yang Dicetak -->
                 <div id="print-area" class="p-6 text-slate-800 text-sm">
                     <div class="text-center border-b-2 border-dashed border-slate-300 pb-4 mb-4">
-                        <h2 id="p-shop-name" class="text-xl font-bold text-slate-900 tracking-tight">TeknoLog Service</h2>
+                        <h2 id="p-shop-name" class="text-xl font-bold text-slate-900 tracking-tight">Keysha Electronics</h2>
                         <p id="p-shop-desc" class="text-xs text-slate-500">Pusat Perbaikan & Servis Elektronik Terpercaya</p>
                         <p id="p-shop-contact" class="text-[11px] text-slate-500 mt-0.5 hidden"></p>
                     </div>
@@ -580,7 +580,7 @@
         // State Aplikasi
         let jobs = [];
         let shopSettings = {
-            name: 'TeknoLog Service',
+            name: 'Keysha Electronics',
             desc: 'Pusat Perbaikan & Servis Elektronik Terpercaya',
             contact: ''
         };
@@ -1061,7 +1061,7 @@
             const job = jobs.find(j => j.id === id);
             if (!job) return;
 
-            document.getElementById('p-shop-name').textContent = shopSettings.name || 'TeknoLog Service';
+            document.getElementById('p-shop-name').textContent = shopSettings.name || 'Keysha Electronics';
             document.getElementById('p-shop-desc').textContent = shopSettings.desc || 'Pusat Perbaikan & Servis Elektronik';
             
             const contactEl = document.getElementById('p-shop-contact');
