@@ -564,8 +564,15 @@
 
         // Variabel Lingkungan Firebase
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-
+        const firebaseConfig = {
+  apiKey: "AIzaSyDq3K4IYzv6bvjbe59AKY6-Fa_y8n_2f1s",
+  authDomain: "keyshaelectronic.firebaseapp.com",
+  projectId: "keyshaelectronic",
+  storageBucket: "keyshaelectronic.firebasestorage.app",
+  messagingSenderId: "139571431385",
+  appId: "1:139571431385:web:5ebb7c939d3968cf97bbc8",
+  measurementId: "G-JCGPS1LCTX"
+};
         let db = null;
         let auth = null;
         let currentUser = null;
